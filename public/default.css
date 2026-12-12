@@ -1,13 +1,9 @@
-/* Loads before the bundle: paper and ink in the right scheme, so nothing flashes. */
-:root { --paper: #f4f5f2; --ink: #0d1517; color-scheme: light; }
+/* Loads before the bundle: background and text in the right scheme, so nothing flashes. */
+:root { --bg: #fafafa; --tx: #171717; color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --paper: #0d1517; --ink: #eef1ef; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #0e0f0f; --tx: #ededed; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --paper: #0d1517; --ink: #eef1ef; color-scheme: dark; }
-html { background: var(--paper); }
-body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
-/* The inline marks are sized here too, so they never paint full-width before the bundle's stylesheet arrives. */
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand svg { width: 34px; height: 23px; }
-.theme svg { width: 20px; height: 20px; }
-.top { position: fixed; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
+:root[data-theme="dark"] { --bg: #0e0f0f; --tx: #ededed; color-scheme: dark; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; }
+.logo svg { width: 24px; height: 16px; }

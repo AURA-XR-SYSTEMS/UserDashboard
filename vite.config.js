@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => {
           dashboard: "./dashboard.html",
           downloads: "./downloads.html",
           account: "./account.html",
+          security: "./security.html",
           docs: "./docs.html",
           tutorials: "./tutorials.html",
           plans: "./plans.html",

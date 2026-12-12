@@ -1,67 +1,35 @@
-// src/pages/forgot-password.js
-import { onForgotSubmit } from "../lib/api.js";
-
-
-/**
- * Initializes the Forgot Password page.
- * - Collects an email address.
- * - POSTs to /api/auth/forgot { email }.
- * - Shows neutral success state regardless of whether the account exists.
- */
-
-export function initForgotPassword() {
-  const root = document.getElementById("forgot-password");
-  if (!root) return;
-
-  const forgotForm = document.getElementById("forgot-form");
-  const emailInput = document.getElementById("email");
-  const submitForgotBtn = document.getElementById("forgot-submit");
-  const successEl = document.getElementById("forgot-success");
-  const rateLimitEl = document.getElementById("rate-limit");
-  const openEmailBtn = document.getElementById("open-email");
-
-  function showSuccess(emailForMailto) {
-    forgotForm.classList.add("is-hidden");
-    successEl.classList.remove("is-hidden");
-    openEmailBtn.classList.remove("is-hidden");
-    if (openEmailBtn && emailForMailto) {
-      const encFor = encodeURIComponent(emailForMailto);
-      const encSubject = encodeURIComponent("Aura password reset");
-      openEmailBtn.href = `mailto:${encFor}?subject=${encSubject}`;
-    }
-  }
-
-  function onErr() {
-    rateLimitEl.classList.remove("is-hidden");
-    submitForgotBtn.disabled = false;
-    submitForgotBtn.textContent = "Email me a reset link";
-  }
-
-  forgotForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    // TODO: add logic for rate-limiting
-    if (true) {
-      rateLimitEl.classList.add("is-hidden");
-    }
-    const email = (emailInput.value || "").trim().toLowerCase();
-    if (emailWasInvalid(email)) {
-      emailInput.focus();
-      emailInput.setCustomValidity("Please enter a valid email address.");
-      emailInput.reportValidity();
-      return
-    }
-    else {
-      emailInput.setCustomValidity("");
-      submitForgotBtn.disabled = true;
-      submitForgotBtn.textContent = "Sending…";
-    }
-
-    await onForgotSubmit(email, showSuccess, onErr)
-
-  });
-}
+// Forgot password: one field. The success message is the same whether or not
+// an account exists, so the page can't be used to find out who has one.
+import { api } from "../lib/api.js";
+import { busy, fieldError } from "../lib/ui.js";
 
 export function emailWasInvalid(email) {
-  return !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim().toLowerCase())
+  return !email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim().toLowerCase());
+}
 
+export function initForgotPassword() {
+  const form = document.getElementById("forgot-form");
+  if (!form) return;
+  const input = document.getElementById("email");
+  const errEl = document.getElementById("forgot-error");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    const email = input.value.trim().toLowerCase();
+    if (emailWasInvalid(email)) return fieldError(input, "Enter an email like you@company.com.");
+    fieldError(input, "");
+    const restore = busy(document.getElementById("forgot-submit"), "Sending…");
+    try {
+      await api("/api/auth/forgot", { method: "POST", body: { email } });
+      form.hidden = true;
+      document.getElementById("forgot-email").textContent = email;
+      document.getElementById("forgot-success").hidden = false;
+    } catch (err) {
+      restore();
+      errEl.textContent = err.status === 429
+        ? "Too many requests. Please wait a few minutes and try again."
+        : "We couldn't send the email just now. Please try again, or write to support@auraengine.com.";
+      errEl.hidden = false;
+    }
+  });
 }

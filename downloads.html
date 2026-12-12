@@ -3,82 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AURA — Downloads</title>
-<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d1517" media="(prefers-color-scheme: dark)">
+<title>Downloads · AURA</title>
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="default.css">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body>
+<body data-page="downloads">
 <a class="skip" href="#main">Skip to content</a>
+<div class="app">
+<aside data-shell></aside>
+<main id="main" class="main">
+<div class="page">
+<div data-pastdue></div>
+<header class="page-head"><h1 data-page-title>Downloads</h1><p data-page-sub>Install AURA ENGINE on Windows.</p></header>
 
-<header class="top" data-top>
-  <a class="brand" href="dashboard.html" aria-label="AURA, dashboard">
-    <svg viewBox="0 0 100 68" aria-hidden="true"><defs><clipPath id="mk-l"><circle cx="34" cy="34" r="34"/></clipPath><clipPath id="mk-r"><circle cx="66" cy="34" r="34"/></clipPath></defs><circle cx="66" cy="34" r="34" fill="var(--signal-fill)"/><circle cx="34" cy="34" r="34" fill="currentColor"/><g clip-path="url(#mk-l)"><rect x="0" y="0" width="50" height="68" fill="var(--signal-fill)" clip-path="url(#mk-r)"/></g></svg>
-    <span>AURA</span>
-  </a>
-  <nav aria-label="Main" data-nav>
-    <a href="dashboard.html" class="only-wide">Dashboard</a>
-    <a href="downloads.html">Downloads</a>
-    <a href="plans.html">Plans</a>
-    <a href="team.html" data-team-plan-link hidden>Team</a>
-    <a href="docs.html">Docs</a>
-    <a href="account.html">Account</a>
-  </nav>
-  <div class="right">
-    <button class="btn" type="button" data-logout>Log out</button>
-    <button class="theme" type="button" data-theme-toggle aria-label="Switch colour theme">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor"/></svg>
-    </button>
+<section class="card">
+  <div class="card-row" style="padding:20px">
+    <div class="grow"><div style="display:flex;gap:8px;align-items:center"><h2>AURA ENGINE 2.0 Beta</h2><span class="badge ac">Recommended</span></div><div class="sub">Installs the AURA launcher, which downloads the engine and keeps it updated.</div></div>
+    <a class="btn primary lg" data-legal-gate data-installer href="#" download>Download for Windows</a>
   </div>
-</header>
+  <div class="kv">
+    <div><div class="k">Version</div><div class="v mono" data-installer-version></div></div>
+    <div><div class="k">Platform</div><div class="v">Windows, 64-bit</div></div>
+    <div><div class="k">Updates</div><div class="v">Automatic, through the launcher</div></div>
+    <div><div class="k">Terms</div><div class="v"><a href="#" data-legal-view="terms">Terms</a> · <a href="#" data-legal-view="privacy">Privacy</a></div></div>
+  </div>
+</section>
+<p class="muted" id="dl-note">The download is free. Signing in to the engine needs a membership.</p>
+<section class="card card-pad">
+  <h2 style="margin-bottom:10px">After you install</h2>
+  <ol style="margin:0;padding-left:20px;line-height:1.8">
+    <li>Open the AURA launcher and let it fetch the engine.</li>
+    <li>Sign in with <span data-my-email>this account</span>.</li>
+    <li>Create a workspace. It shows up on Overview.</li>
+  </ol>
+  <p style="margin-top:12px"><a href="tutorials.html">Watch the interface tour</a></p>
+</section>
 
-<main id="main" class="container">
-  <section class="head">
-    <h1>Download AURA ENGINE.</h1>
-    <p>Install the client, then sign in with this account. Membership unlocks the engine and its updates. Activate it in <a href="plans.html">Plans</a>.</p>
-  </section>
-
-  <section class="block" aria-labelledby="win-h">
-    <h2 id="win-h">AURA ENGINE 2.0 Beta<small>Windows · Win64 · 2026.1024.1</small></h2>
-    <div class="block__body">
-      <p>The real-time 3D desktop client for Windows. The installer sets up the launcher, which downloads the engine and keeps it up to date.</p>
-      <div class="card-actions">
-        <a class="btn primary funnel" data-legal-gate href="https://aura-maui.s3.us-east-1.amazonaws.com/releases/2026.1024.1/AuraEngine_Beta2_Setup_2026.1024.1.exe" download>Download .exe (Win64)</a>
-      </div>
-      <p class="legal-fineprint">
-        Downloading requires accepting the
-        <a href="#" data-legal-view="terms">Terms of Service</a> and
-        <a href="#" data-legal-view="privacy">Privacy Policy</a>.
-      </p>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="next-h">
-    <h2 id="next-h">Next</h2>
-    <div class="block__body">
-      <p class="notice">
-        <a href="plans.html">Activate your membership</a> to unlock the full engine, then read the
-        <a href="docs.html">documentation</a> for setup guides.
-      </p>
-    </div>
-  </section>
+</div>
 </main>
-
-<footer class="foot">
-  <div class="foot__mark" aria-hidden="true" data-fit><span data-line>AURA</span><span data-line>ENGINE</span></div>
-  <div class="foot__row">
-    <ul>
-      <li><a href="docs.html">Docs</a></li>
-      <li><a href="#" data-legal-view="terms">Terms</a></li>
-      <li><a href="#" data-legal-view="privacy">Privacy</a></li>
-      <li><a href="mailto:support@auraengine.com">support@auraengine.com</a></li>
-    </ul>
-    <p>© 2026 Aura XR Systems LLC</p>
-  </div>
-</footer>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

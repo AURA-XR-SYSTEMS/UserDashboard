@@ -3,121 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AURA — Account</title>
-<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d1517" media="(prefers-color-scheme: dark)">
+<title>Profile · AURA</title>
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="default.css">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body>
+<body data-page="profile">
 <a class="skip" href="#main">Skip to content</a>
+<div class="app">
+<aside data-shell></aside>
+<main id="main" class="main">
+<div class="page">
+<div data-pastdue></div>
+<header class="page-head"><h1 data-page-title>Profile</h1><p data-page-sub>Your name, email and appearance.</p></header>
 
-<header class="top" data-top>
-  <a class="brand" href="dashboard.html" aria-label="AURA, dashboard">
-    <svg viewBox="0 0 100 68" aria-hidden="true"><defs><clipPath id="mk-l"><circle cx="34" cy="34" r="34"/></clipPath><clipPath id="mk-r"><circle cx="66" cy="34" r="34"/></clipPath></defs><circle cx="66" cy="34" r="34" fill="var(--signal-fill)"/><circle cx="34" cy="34" r="34" fill="currentColor"/><g clip-path="url(#mk-l)"><rect x="0" y="0" width="50" height="68" fill="var(--signal-fill)" clip-path="url(#mk-r)"/></g></svg>
-    <span>AURA</span>
-  </a>
-  <nav aria-label="Main" data-nav>
-    <a href="dashboard.html" class="only-wide">Dashboard</a>
-    <a href="downloads.html">Downloads</a>
-    <a href="plans.html">Plans</a>
-    <a href="team.html" data-team-plan-link hidden>Team</a>
-    <a href="docs.html">Docs</a>
-    <a href="account.html">Account</a>
-  </nav>
-  <div class="right">
-    <button class="btn" type="button" data-logout>Log out</button>
-    <button class="theme" type="button" data-theme-toggle aria-label="Switch colour theme">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor"/></svg>
-    </button>
-  </div>
-</header>
-
-<main id="main" class="container">
-  <section class="head">
-    <h1>Account.</h1>
-    <p id="account-subtitle">Your profile, membership and security settings.</p>
-  </section>
-
-  <section class="block" id="section-overview" aria-labelledby="profile-h">
-    <h2 id="profile-h">Profile</h2>
-    <div class="block__body">
-      <dl class="kv" id="profile-kv">
-        <div><dt>Name</dt><dd id="pf-name">—</dd></div>
-        <div><dt>Email</dt><dd id="pf-email">—</dd></div>
-        <div><dt>Member since</dt><dd id="pf-created">—</dd></div>
-        <div><dt>Account type</dt><dd id="pf-type">—</dd></div>
-      </dl>
+<section class="card">
+  <form id="profile-form" novalidate>
+    <div class="card-pad"><h2 style="margin-bottom:14px">Name</h2>
+      <div class="form-row form-narrow"><div class="field"><label for="pf-first">First name</label><input class="input" id="pf-first" name="firstName" maxlength="80" autocomplete="given-name"></div><div class="field"><label for="pf-last">Last name</label><input class="input" id="pf-last" name="lastName" maxlength="80" autocomplete="family-name"></div></div>
+      <p class="small muted" style="margin-top:12px" data-member-since></p>
     </div>
-  </section>
-
-  <section class="block" id="section-plan" aria-labelledby="membership-h">
-    <h2 id="membership-h">Membership<small class="step-state" id="mb-state">…</small></h2>
-    <div class="block__body">
-      <div id="membership-body">
-        <div class="empty">Loading membership…</div>
-      </div>
-      <div class="card-actions">
-        <a class="btn primary funnel" href="plans.html" id="mb-start" hidden>Start membership</a>
-        <button class="btn primary" type="button" id="mb-manage" hidden>Manage billing</button>
-        <a class="btn ghost" href="billing.html">Billing details</a>
-      </div>
+    <div class="card-foot"><button class="btn" type="submit">Save</button></div>
+  </form>
+</section>
+<section class="card">
+  <form id="email-form" novalidate>
+    <div class="card-pad"><h2>Email</h2><p class="sub" style="margin-bottom:14px">Now <b data-my-email></b>. We'll send a link to confirm a new address.</p>
+      <div class="form form-narrow"><div class="field"><label for="em-new">New email</label><input class="input" id="em-new" name="newEmail" type="email" autocomplete="email"></div></div>
+      <div class="notice ok" id="email-sent" hidden style="margin-top:12px"></div>
     </div>
-  </section>
+    <div class="card-foot"><button class="btn" type="submit">Change email</button></div>
+  </form>
+</section>
+<section class="card card-pad" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+  <div style="flex:1 1 240px"><h2>Appearance</h2><p class="sub">Follows your system setting unless you pick Light or Dark.</p></div>
+  <div data-theme-labelled></div>
+</section>
 
-  <section class="block" id="section-workspaces" aria-labelledby="ws-h">
-    <h2 id="ws-h">Workspaces</h2>
-    <div class="block__body">
-      <div class="ws-list" id="ws-list">
-        <div class="empty">No workspaces yet. They appear here after you create one in AURA ENGINE.</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" id="section-security" aria-labelledby="security-h">
-    <h2 id="security-h">Security</h2>
-    <div class="block__body">
-      <form class="row-form" id="email-reset-form">
-        <div>
-          <label for="sec-email">New email</label>
-          <input class="input" type="email" name="email" required id="sec-email" autocomplete="email" placeholder="you@company.com">
-        </div>
-        <button class="btn" id="sec-email-save" type="submit">Update email</button>
-      </form>
-      <div class="hr"></div>
-      <form class="row-form three" id="pw-reset-form">
-        <div>
-          <label for="sec-current">Current password</label>
-          <input class="input" id="sec-current" type="password" autocomplete="current-password" required>
-        </div>
-        <div>
-          <label for="sec-new">New password</label>
-          <input class="input" id="sec-new" type="password" autocomplete="new-password" required>
-        </div>
-        <div>
-          <label for="sec-new-confirm">Confirm new password</label>
-          <input class="input" id="sec-new-confirm" type="password" autocomplete="new-password" required>
-        </div>
-        <button class="btn" id="sec-pass-save" type="submit">Reset password</button>
-      </form>
-    </div>
-  </section>
+</div>
 </main>
-
-<footer class="foot">
-  <div class="foot__mark" aria-hidden="true" data-fit><span data-line>AURA</span><span data-line>ENGINE</span></div>
-  <div class="foot__row">
-    <ul>
-      <li><a href="docs.html">Docs</a></li>
-      <li><a href="#" data-legal-view="terms">Terms</a></li>
-      <li><a href="#" data-legal-view="privacy">Privacy</a></li>
-      <li><a href="mailto:support@auraengine.com">support@auraengine.com</a></li>
-    </ul>
-    <p>© 2026 Aura XR Systems LLC</p>
-  </div>
-</footer>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

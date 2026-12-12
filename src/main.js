@@ -1,80 +1,43 @@
-// src/main.js
-import "./styles.css"; // optional: pull CSS into the bundle
-import { initSite } from "./lib/site.js";
-import { materializeStatic } from "./lib/lidar-type.js";
-
+// Entry for every page. Each page names itself with <body data-page="…">.
+import "./styles.css";
 import { isPublicPage, loadMe } from "./lib/api.js";
-import {
-  handleAuth,
-  initTabs,
-  handleLogout,
-  initAuthFormUX,
-} from "./pages/signin.js";
-import { loadPlans } from "./pages/plans.js";
-import { initDashboard } from "./pages/dashboard.js";
-import { initAccount } from "./pages/account.js";
-import { initBilling } from "./pages/billing.js";
-import { initResetPassword } from "./pages/reset-password.js";
-import { initForgotPassword } from "./pages/forgot-password.js";
+import { LOGO_SVG } from "./lib/brand.js";
+import { renderShell } from "./lib/shell.js";
+import { bindThemeSwitches, themeSwitchHTML } from "./lib/theme.js";
 import { initLegalGate } from "./pages/legal-gate.js";
-import { initWelcome } from "./pages/welcome.js";
-import { initTeam, revealTeamPlanLinks } from "./pages/team.js";
-import { initJoin } from "./pages/join.js";
-import { initAskAuraBanner } from "./lib/askaura-banner.js";
 
 const ALLOW_DEBUG_LOGS = import.meta.env.VITE_ALLOW_DEBUG_LOGS === "true";
-
 const originalConsoleLog = console.log;
-console.log = function () {
-  const timestamp = new Date().toISOString();
-  if (ALLOW_DEBUG_LOGS) {
-    originalConsoleLog.apply(console, [`[${timestamp}]`, ...arguments]);
-  }
+console.log = function (...args) {
+  if (ALLOW_DEBUG_LOGS) originalConsoleLog.apply(console, [`[${new Date().toISOString()}]`, ...args]);
+};
+
+const PAGES = {
+  signin: () => import("./pages/signin.js").then((m) => m.initSignin()),
+  welcome: () => import("./pages/welcome.js").then((m) => m.initWelcome()),
+  overview: () => import("./pages/dashboard.js").then((m) => m.initDashboard()),
+  downloads: () => import("./pages/downloads.js").then((m) => m.initDownloads()),
+  learn: () => import("./pages/tutorials.js").then((m) => m.initTutorials()),
+  profile: () => import("./pages/account.js").then((m) => m.initAccount()),
+  security: () => import("./pages/security.js").then((m) => m.initSecurity()),
+  members: () => import("./pages/team.js").then((m) => m.initTeam()),
+  billing: () => import("./pages/billing.js").then((m) => m.initBilling()),
+  join: () => import("./pages/join.js").then((m) => m.initJoin()),
+  forgot: () => import("./pages/forgot-password.js").then((m) => m.initForgotPassword()),
+  reset: () => import("./pages/reset-password.js").then((m) => m.initResetPassword()),
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Common
-  initSite();
-  materializeStatic();
+  // Signed-in pages: loadMe sends people without a session to sign in.
   if (!isPublicPage()) loadMe();
 
-  const path = location.pathname;
-
-  // Sign-in page features
-  if (path.endsWith("/") || path.endsWith("/index.html")) {
-    initTabs();
-    document
-      .querySelectorAll("[data-auth-form]")
-      .forEach((f) => f.addEventListener("submit", handleAuth));
-    initAuthFormUX();
-  }
-
-  if (document.getElementById("status-panel")) initDashboard();
-  if (document.querySelector("#plan-list")) loadPlans();
-  if (document.getElementById("section-overview") &&
-    document.getElementById("section-plan") &&
-    document.getElementById('section-security')) initAccount();
-  if (document.getElementById("billing-info")) initBilling();
+  document.querySelectorAll("[data-logo]").forEach((n) => (n.innerHTML = LOGO_SVG));
+  const corner = document.querySelector("[data-corner-theme]");
+  if (corner) corner.innerHTML = themeSwitchHTML();
+  renderShell();
+  bindThemeSwitches();
   if (document.querySelector("[data-legal-gate], [data-legal-view]")) initLegalGate();
-  if (document.getElementById("reset-password")) initResetPassword();
-  if (document.getElementById("forgot-password")) initForgotPassword();
-  if (document.getElementById("welcome")) initWelcome();
-  if (document.getElementById("team-info")) initTeam();
-  revealTeamPlanLinks();
-  if (document.getElementById("join")) initJoin();
 
-  // Every signed-in page carries the Ask AURA call to action. Pages opt out
-  // with data-no-askaura-banner (welcome.html — the page is already the offer).
-  initAskAuraBanner();
-
-  const logout = document.querySelector("[data-logout]");
-  if (logout) logout.addEventListener("click", handleLogout);
-
-  // Determine styles for active tab
-  document.querySelectorAll("[data-nav] a").forEach((a) => {
-    try {
-      const url = new URL(a.href, location.origin);
-      if (url.pathname === path) a.classList.add("active");
-    } catch { }
-  });
+  const init = PAGES[document.body.dataset.page];
+  if (init) init().catch((err) => console.error(err));
 });

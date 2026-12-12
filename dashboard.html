@@ -3,103 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AURA — Dashboard</title>
-<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d1517" media="(prefers-color-scheme: dark)">
+<title>Overview · AURA</title>
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="default.css">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
-<body>
+<body data-page="overview">
 <a class="skip" href="#main">Skip to content</a>
+<div class="app">
+<aside data-shell></aside>
+<main id="main" class="main">
+<div class="page">
+<div data-pastdue></div>
+<header class="page-head"><h1 data-page-title>Overview</h1><p data-page-sub>Your membership, products and recent work.</p></header>
 
-<header class="top" data-top>
-  <a class="brand" href="dashboard.html" aria-label="AURA, dashboard">
-    <svg viewBox="0 0 100 68" aria-hidden="true"><defs><clipPath id="mk-l"><circle cx="34" cy="34" r="34"/></clipPath><clipPath id="mk-r"><circle cx="66" cy="34" r="34"/></clipPath></defs><circle cx="66" cy="34" r="34" fill="var(--signal-fill)"/><circle cx="34" cy="34" r="34" fill="currentColor"/><g clip-path="url(#mk-l)"><rect x="0" y="0" width="50" height="68" fill="var(--signal-fill)" clip-path="url(#mk-r)"/></g></svg>
-    <span>AURA</span>
-  </a>
-  <nav aria-label="Main" data-nav>
-    <a href="dashboard.html" class="only-wide">Dashboard</a>
-    <a href="downloads.html">Downloads</a>
-    <a href="plans.html">Plans</a>
-    <a href="team.html" data-team-plan-link hidden>Team</a>
-    <a href="docs.html">Docs</a>
-    <a href="account.html">Account</a>
-  </nav>
-  <div class="right">
-    <button class="btn" type="button" data-logout>Log out</button>
-    <button class="theme" type="button" data-theme-toggle aria-label="Switch colour theme">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor"/></svg>
-    </button>
+<div id="getting-started"></div>
+<section class="card" id="membership-card"><div class="card-row"><div class="grow"><span class="skeleton" style="display:block;width:40%"></span></div></div></section>
+<div id="stats"></div>
+<section>
+  <div class="section-head"><h2>Products</h2></div>
+  <div class="grid-2">
+    <div class="tile">
+      <svg class="hero-art" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" style="background:#0d1517" aria-hidden="true">
+        <g fill="none" stroke="#35ccd2" stroke-opacity=".22"><path d="M-20 150 C80 128 170 156 260 134 S380 112 420 122"/><path d="M-20 122 C90 104 180 126 270 106 S380 88 420 96"/><path d="M-20 96 C100 82 190 98 280 80 S380 66 420 72"/><path d="M200 10 L20 170 M200 10 L200 170 M200 10 L380 170"/></g>
+        <g stroke="#0d1517" stroke-width=".7"><polygon points="132,128 150,137 150,99 132,90" fill="#1f6f75"/><polygon points="150,137 168,128 168,90 150,99" fill="#2aa3a9"/><polygon points="132,90 150,81 168,90 150,99" fill="#a9eef0"/><polygon points="172,140 200,154 200,64 172,50" fill="#1f6f75"/><polygon points="200,154 228,140 228,50 200,64" fill="#2aa3a9"/><polygon points="172,50 200,36 228,50 200,64" fill="#a9eef0"/><polygon points="232,130 252,140 252,92 232,82" fill="#1f6f75"/><polygon points="252,140 272,130 272,82 252,92" fill="#2aa3a9"/><polygon points="232,82 252,72 272,82 252,92" fill="#a9eef0"/></g>
+      </svg>
+      <div class="tile-body">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="tile-title">AURA ENGINE 2.0 Beta</span><span class="mono muted">2026.1024.1</span></div>
+        <div class="muted">Real-time 3D desktop client for GIS, BIM and digital twins. Windows.</div>
+        <div class="tile-actions"><a class="btn" href="downloads.html">Download</a></div>
+      </div>
+    </div>
+    <div class="tile">
+      <svg class="hero-art" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet" style="background:var(--acBg)" aria-hidden="true">
+        <circle cx="200" cy="230" r="170" fill="var(--sf)" stroke="var(--ac)" stroke-opacity=".35"/><ellipse cx="200" cy="230" rx="170" ry="70" fill="none" stroke="var(--ac)" stroke-opacity=".22"/><ellipse cx="200" cy="230" rx="80" ry="170" fill="none" stroke="var(--ac)" stroke-opacity=".22"/>
+        <path d="M150 96 C170 84 196 90 214 102 C226 110 246 108 252 120 L232 134 C214 128 196 136 176 128 C160 122 150 112 150 96z" fill="var(--ac)" fill-opacity=".18" stroke="var(--ac)" stroke-opacity=".5"/>
+        <circle cx="214" cy="112" r="5" fill="var(--ac)"/><circle cx="214" cy="112" r="14" fill="none" stroke="var(--ac)" stroke-opacity=".45"/>
+        <rect x="236" y="30" width="146" height="34" rx="17" fill="var(--sf)" stroke="var(--ln2)"/><text x="252" y="52" font-family="Archivo, sans-serif" font-size="12.5" fill="var(--tx)">Flood risk near the river?</text>
+      </svg>
+      <div class="tile-body">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="tile-title">Ask AURA</span><span class="small muted">In the browser</span></div>
+        <div class="muted">Ask about any place. AURA finds the data, runs the analysis and draws the answer on a globe.</div>
+        <div class="tile-actions" id="askaura-action"></div>
+      </div>
+    </div>
   </div>
-</header>
+</section>
+<div id="workspaces"></div>
+<section>
+  <div class="section-head"><h2>Learn the engine</h2><a href="tutorials.html">All 7 videos</a></div>
+  <div class="grid-cards" id="learn-strip"></div>
+</section>
 
-<!-- The Ask AURA banner is suppressed here: the Ask AURA section below is the same offer with the same destination logic. -->
-<main id="main" class="container" data-no-askaura-banner>
-  <section class="head" id="status-panel">
-    <h1 data-lidar data-lidar-later>Welcome, <span data-username>there</span>.</h1>
-    <p id="status-chips"><span class="status-dot"></span>Checking membership status…</p>
-  </section>
-
-  <div id="membership-banner"></div>
-
-  <section class="block" aria-labelledby="time-h">
-    <h2 id="time-h">Your time on AURA<small>One point per day, from this account's own dates</small></h2>
-    <div class="block__body timeline">
-      <canvas data-timeline role="img" aria-label="A row of points, one per day since this account was made; the days a workspace was saved are marked, and the next billing date sits ahead of today."></canvas>
-      <p class="receipt" data-timeline-note>Reading the account…</p>
-    </div>
-  </section>
-
-  <section class="block step-card" id="card-engine" aria-labelledby="engine-h">
-    <h2 id="engine-h">AURA ENGINE 2.0 Beta<small class="step-state" id="engine-state">…</small></h2>
-    <div class="block__body">
-      <p id="engine-copy">The full real-time 3D environment: GIS, BIM and AI over photoreal digital twins. Download the Windows client and sign in with this account.</p>
-      <div class="card-actions" id="engine-actions">
-        <a class="btn primary funnel" href="downloads.html">Download for Windows</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="block step-card" id="card-askaura" aria-labelledby="askaura-h">
-    <h2 id="askaura-h">Ask AURA<small class="step-state ok">In the browser</small></h2>
-    <div class="block__body">
-      <p>Ask any question about the planet. AURA finds the data, runs the spatial analysis and draws the answer on a globe. Works on any machine, nothing to install.</p>
-      <div class="card-actions">
-        <button class="btn primary" type="button" id="askaura-open">Open Ask AURA</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="block" aria-labelledby="tut-h">
-    <h2 id="tut-h">Tutorials<small>Seven short walkthroughs of the engine, each on YouTube</small></h2>
-    <div class="block__body">
-      <ol class="path">
-        <li><a class="plain" href="https://www.youtube.com/watch?v=fmgU1e72vbs" target="_blank" rel="noopener"><h3>Interface overview<span class="mono">YouTube ↗</span></h3><p>Main features and tools.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=xZdkpPzD-DU" target="_blank" rel="noopener"><h3>Navigation<span class="mono">YouTube ↗</span></h3><p>WASD, Q/E, space bar, and mouse controls.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=m2bS_MVSN34" target="_blank" rel="noopener"><h3>Finding locations<span class="mono">YouTube ↗</span></h3><p>Single, smart, and area search.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=k0jhO5ceFic" target="_blank" rel="noopener"><h3>GIS maps<span class="mono">YouTube ↗</span></h3><p>GIS view, base maps, and layers.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=xXOxO8Nvpo8" target="_blank" rel="noopener"><h3>ArcGIS Online layers<span class="mono">YouTube ↗</span></h3><p>Copy a layer URL and import GIS data.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=CkdtU_vQqAA" target="_blank" rel="noopener"><h3>Saved views<span class="mono">YouTube ↗</span></h3><p>Camera positions, layers, and scene settings.</p></a></li>
-        <li><a class="plain" href="https://www.youtube.com/watch?v=HnKhW3FiXl8" target="_blank" rel="noopener"><h3>Importing 3D models<span class="mono">YouTube ↗</span></h3><p>Place and move your own models.</p></a></li>
-      </ol>
-    </div>
-  </section>
+</div>
 </main>
-
-<footer class="foot">
-  <div class="foot__mark" aria-hidden="true" data-fit><span data-line>AURA</span><span data-line>ENGINE</span></div>
-  <div class="foot__row">
-    <ul>
-      <li><a href="docs.html">Docs</a></li>
-      <li><a href="#" data-legal-view="terms">Terms</a></li>
-      <li><a href="#" data-legal-view="privacy">Privacy</a></li>
-      <li><a href="mailto:support@auraengine.com">support@auraengine.com</a></li>
-    </ul>
-    <p>© 2026 Aura XR Systems LLC</p>
-  </div>
-</footer>
+</div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

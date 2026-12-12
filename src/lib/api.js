@@ -25,8 +25,46 @@ export function fmtInt(n) {
   return Number(n || 0).toLocaleString();
 }
 
+/** One date format everywhere: "Dec 11, 2026". */
 export function fmtDate(value) {
-  return value ? new Date(value).toLocaleDateString() : "--";
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** Whole days since a date (0 on the day itself). */
+export function daysSince(value) {
+  if (!value) return 0;
+  return Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 86400000));
+}
+
+/**
+ * Call an endpoint that may not be deployed yet. Resolves null when it's missing so the
+ * page can hide that feature instead of showing an error.
+ */
+export async function apiOptional(path, opts) {
+  try {
+    return await api(path, opts);
+  } catch (err) {
+    if (err.missingRoute) return null;
+    throw err;
+  }
+}
+
+/**
+ * Open Stripe's billing portal, optionally straight at one flow
+ * ("payment_method_update" | "subscription_cancel"). Servers that predate flows
+ * ignore the body and open the portal's home page.
+ */
+export async function openBillingPortal(flow = null) {
+  const { url } = await api("/api/subscriptions/portal", {
+    method: "POST",
+    body: flow ? { flow } : undefined,
+  });
+  if (!url) throw new Error("Billing didn't return a link. Please try again.");
+  window.location.href = url;
 }
 
 export function fmtMoney(cents, currency = "usd") {
@@ -95,6 +133,7 @@ export function isPublicPage(path = window.location.pathname) {
 const SESSION_PATHS = [
   "/dashboard.html",
   "/account.html",
+  "/security.html",
   "/billing.html",
   "/team.html",
   "/welcome.html",
@@ -135,14 +174,19 @@ export async function api(path, opts = {}) {
 
   if (!res.ok) {
     let msg = res.statusText;
+    let gatewayMiss = false;
     try {
       const body = await res.json();
+      // API Gateway answers a route it doesn't know with 403 and this message.
+      gatewayMiss = res.status === 403 && body.message === "Missing Authentication Token";
       // Newer routes answer {detail: {code, message}}; older ones a string.
       const detail = body.detail;
       msg = body.error || (detail && typeof detail === "object" ? detail.message : detail) || msg;
     } catch {}
     const err = new Error(msg);
     err.status = res.status;
+    // The endpoint isn't deployed here yet: callers hide the feature or fall back.
+    err.missingRoute = res.status === 404 || res.status === 405 || gatewayMiss;
     throw err;
   } else if (res.status == 204) return {};
   else return res.json();
