@@ -2,6 +2,7 @@
 import { api, fmtDate, invalidateAccountCache, loadAccountCached } from "../lib/api.js";
 import { renderPastDueBanner } from "../lib/shell.js";
 import { bindThemeSwitches, themeSwitchHTML } from "../lib/theme.js";
+import { PU_API } from "../lib/features.js";
 import { busy, fieldError, toast } from "../lib/ui.js";
 
 export async function initAccount() {
@@ -17,7 +18,12 @@ export async function initAccount() {
   document.querySelectorAll("[data-my-email]").forEach((n) => (n.textContent = account.email));
   if (account.createdAt) document.querySelector("[data-member-since]").textContent = `Member since ${fmtDate(account.createdAt)}`;
 
-  document.getElementById("profile-form").addEventListener("submit", async (e) => {
+  if (!PU_API) {
+    document.querySelectorAll("#pf-first, #pf-last").forEach((i) => (i.readOnly = true));
+    const form = document.getElementById("profile-form");
+    form.querySelector(".card-foot").remove();
+    form.querySelector("[data-member-since]").insertAdjacentHTML("beforebegin", '<p class="small muted" style="margin-top:12px">To change your name, email <a href="mailto:support@auraengine.com">support@auraengine.com</a>.</p>');
+  } else document.getElementById("profile-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const first = document.getElementById("pf-first");
     const last = document.getElementById("pf-last");
