@@ -1,17 +1,17 @@
 // Security: password, sessions, delete account.
 import { api, apiOptional, esc, fmtDate, isBillingExempt, loadAccountCached } from "../lib/api.js";
 import { renderPastDueBanner } from "../lib/shell.js";
+import { PU_API } from "../lib/features.js";
 import { busy, dialog, fieldError, toast } from "../lib/ui.js";
 
 async function changePassword(current, next) {
-  try {
+  if (PU_API) {
     await api("/api/auth/password/change", { method: "POST", body: { currentPassword: current, newPassword: next } });
-  } catch (err) {
-    if (!err.missingRoute) throw err;
-    // Older servers: the reset-token pair does the same job.
-    const { token } = await api("/api/auth/resetToken", { method: "POST", body: { previousPassword: current, newPassword: next } });
-    await api("/api/auth/reset", { method: "POST", body: { token, newPassword: next } });
+    return;
   }
+  // The reset-token pair the portal has always used.
+  const { token } = await api("/api/auth/resetToken", { method: "POST", body: { previousPassword: current, newPassword: next } });
+  await api("/api/auth/reset", { method: "POST", body: { token, newPassword: next } });
 }
 
 function sessionWhen(s) {
@@ -95,18 +95,29 @@ export async function initSecurity() {
     try {
       await changePassword(cur.value, nw.value);
       [cur, nw, conf].forEach((i) => (i.value = ""));
-      toast("Password updated. Other sessions were signed out.");
-      loadSessions();
+      toast(PU_API ? "Password updated. Other sessions were signed out." : "Password updated.");
+      if (PU_API) loadSessions();
     } catch (err) {
-      fieldError(err.status === 400 ? cur : nw, err.message);
+      // resetToken answers a wrong current password with 401; reset answers a
+      // rejected new password with 400. password/change uses 400 for the former.
+      const wrongCurrent = PU_API ? err.status === 400 : err.status === 401 || err.status === 403;
+      fieldError(wrongCurrent ? cur : nw, wrongCurrent && !PU_API ? "That isn't your current password." : err.message);
     } finally {
       restore();
     }
   });
 
-  loadSessions();
+  if (PU_API) loadSessions();
+  else {
+    document.getElementById("sessions-card").remove();
+    document.querySelector("[data-page-sub]").textContent = "Change your password.";
+  }
 
   const del = document.getElementById("delete-account");
+  if (!PU_API) {
+    del.closest(".danger-zone").remove();
+    return;
+  }
   if (account && isBillingExempt(account)) {
     del.disabled = true;
     del.title = "Staff and demo accounts are removed by an admin.";

@@ -1,6 +1,7 @@
 // Overview: membership, products, recent workspaces, tutorials.
 import { ASKAURA_URL, apiOptional, daysSince, esc, fmtDate, hasPlanAccess, loadAccountCached, startCheckout } from "../lib/api.js";
 import { TUTORIALS } from "../lib/brand.js";
+import { PU_API } from "../lib/features.js";
 import { badgeHTML, membershipState } from "../lib/membership.js";
 import { renderPastDueBanner } from "../lib/shell.js";
 import { busy, toast } from "../lib/ui.js";
@@ -119,7 +120,7 @@ export async function initDashboard() {
   let watched = [];
   watched.ready = false;
   try {
-    const progress = await apiOptional("/api/users/me/progress");
+    const progress = PU_API ? await apiOptional("/api/users/me/progress") : null;
     if (progress) {
       watched = progress.tutorialsWatched || [];
       watched.ready = true;

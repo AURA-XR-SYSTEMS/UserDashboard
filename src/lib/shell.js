@@ -1,6 +1,6 @@
 // The signed-in app frame: grouped sidebar, theme switch, who's signed in.
 // Pages put <aside data-shell></aside> next to <main>; this fills it.
-import { api, esc, loadAccountCached } from "./api.js";
+import { api, loadAccountCached } from "./api.js";
 import { LOGO_SVG } from "./brand.js";
 import { membershipState } from "./membership.js";
 import { bindThemeSwitches, themeSwitchHTML } from "./theme.js";
@@ -30,7 +30,7 @@ export function renderShell() {
       ${NAV.map((g) => `
         <div class="nav-group">
           ${g.label ? `<div class="nav-label">${g.label}</div>` : ""}
-          ${g.items.map(([href, label]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ""} data-nav="${href}">${label}</a>`).join("")}
+          ${g.items.map(([href, label]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ""} data-nav="${href}"${href === "team.html" && here !== href ? " hidden" : ""}>${label}</a>`).join("")}
         </div>`).join("")}
     </nav>
     <div class="side-foot">
@@ -46,6 +46,7 @@ export function renderShell() {
   bindThemeSwitches(host);
   host.querySelector("[data-logout]").addEventListener("click", logout);
 
+  revealMembers(host);
   loadAccountCached().then((account) => {
     if (!account) return;
     const name = [account.firstName, account.lastName].filter(Boolean).join(" ") || account.email;
@@ -57,6 +58,34 @@ export function renderShell() {
       host.querySelector('[data-nav="billing.html"]')?.insertAdjacentHTML("beforeend", '<span class="dot" aria-label="needs attention"></span>');
     }
   });
+}
+
+/**
+ * Members shows only to someone on a team, or once team plans are on sale
+ * (the team plan ships dark until its Stripe prices exist).
+ */
+async function revealMembers(host) {
+  const link = host.querySelector('[data-nav="team.html"]');
+  if (!link || !link.hidden) return;
+  // One answer per browser session, so each page load doesn't repeat the calls.
+  const KEY = "aura-members-visible";
+  let show = null;
+  try { show = sessionStorage.getItem(KEY); } catch {}
+  if (show === null) {
+    show = "0";
+    try {
+      const { team } = await api("/api/teams/me");
+      if (team) show = "1";
+      else {
+        await api("/api/teams/pricing");
+        show = "1";
+      }
+    } catch {
+      // Not reachable or nothing on sale: keep it hidden.
+    }
+    try { sessionStorage.setItem(KEY, show); } catch {}
+  }
+  link.hidden = show !== "1";
 }
 
 /** Payment-failed banner, on every signed-in page until it's fixed. */

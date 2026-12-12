@@ -5,6 +5,7 @@ import { api, esc, fmtDate, fmtMoney, loadAccountCached } from "../lib/api.js";
 import { renderPastDueBanner } from "../lib/shell.js";
 import { busy, dialog, fieldError, openMenu, toast } from "../lib/ui.js";
 
+const OPEN_SOON = `<section class="card card-pad"><h2>Team plans open soon</h2><p class="sub">To set up seats for your studio, firm or class now, email <a href="mailto:support@auraengine.com">support@auraengine.com</a>.</p></section>`;
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", billing: "Billing", member: "Member" };
 const ROLE_HELP = {
   admin: "Invites and removes people, changes roles",
@@ -249,7 +250,14 @@ export async function initTeam() {
     try {
       ({ team } = await api("/api/teams/me"));
     } catch (e) {
-      el.innerHTML = `<section class="card card-pad">Couldn't load your team: ${esc(e.message)}</section>`;
+      // No status: the team routes aren't behind the gateway yet (its CORS-less
+      // 403 reaches the page as a network error). With a status, it's a real error.
+      if (e.status) {
+        el.innerHTML = `<section class="card card-pad">Couldn't load your team: ${esc(e.message)}. Refresh to try again.</section>`;
+        return;
+      }
+      document.querySelector("[data-page-sub]").textContent = "Give your studio, firm or class seats on one bill.";
+      el.innerHTML = OPEN_SOON;
       return;
     }
     if (!team || team.status === "onboarding") {
@@ -259,7 +267,7 @@ export async function initTeam() {
         pricing = await api("/api/teams/pricing");
       } catch {
         // No team prices in Stripe yet: nothing to buy, so don't offer a checkout that would fail.
-        el.innerHTML = `<section class="card card-pad"><h2>Team plans open soon</h2><p class="sub">To set up seats for your studio, firm or class now, email <a href="mailto:support@auraengine.com">support@auraengine.com</a>.</p></section>`;
+        el.innerHTML = OPEN_SOON;
         return;
       }
       el.innerHTML = buyHTML(team, pricing);
