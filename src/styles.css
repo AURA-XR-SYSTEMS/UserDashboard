@@ -178,8 +178,9 @@ a.tile:hover, .tile.hover:hover { border-color: var(--ln2); box-shadow: 0 4px 16
 .thumb .play { position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.92); color: #0d1517; display: grid; place-items: center; font-size: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.3); opacity: .85; transition: opacity .15s ease; }
 a.tile:hover .play { opacity: 1; }
 .thumb .seen { position: absolute; left: 10px; top: 10px; }
-/* Engine captures are 16:9: the frame matches, and contain keeps any other shape whole. */
-.ws-thumb { aspect-ratio: 16 / 9; background: var(--sf2); overflow: hidden; }
+/* The engine saves workspace pictures at 960x640 (3:2, AuraWorkspaceThumbnailSubsystem.h);
+   contain keeps the old 256px squares whole too. */
+.ws-thumb { aspect-ratio: 3 / 2; background: var(--sf2); overflow: hidden; }
 .ws-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .ws-thumb svg { display: block; }
 .hero-art { display: block; width: 100%; height: 150px; }
