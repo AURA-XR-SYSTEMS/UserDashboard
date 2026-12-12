@@ -32,6 +32,8 @@ jobs:
           echo "VITE_STRIPE_PUBLISHABLE_KEY=${{ vars.VITE_STRIPE_PUBLISHABLE_KEY }}" >> .env.production
           echo "VITE_ALLOW_NO_AUTH=${{ vars.VITE_ALLOW_NO_AUTH }}" >> .env.production
           echo "VITE_ALLOW_DEBUG_LOGS=${{ vars.VITE_ALLOW_DEBUG_LOGS }}" >> .env.production
+          # PU server routes (UserService e713a86 + gateway routes) are live since 2026-12-12.
+          echo "VITE_PU_API=true" >> .env.production
 
       - name: Install deps
         run: npm ci
