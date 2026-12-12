@@ -7,6 +7,19 @@ export const INSTALLER = {
   url: "https://aura-maui.s3.us-east-1.amazonaws.com/releases/2026.1024.1/AuraEngine_Beta2_Setup_2026.1024.1.exe",
 };
 
+// The unsigned Mac test build (MP; Rohan, 2026-12-11: "only available to users with testing accounts", and admin
+// accounts too). Shown only to those account types; the zip is in the public aura-maui bucket, so this hides the
+// card, it does not protect the file. Values from MacPackageRelease.sh's output.
+export const MAC_TEST_BUILD = {
+  version: "2026.1210.1",
+  buildId: "3121",
+  minOs: "macOS 14 Sonoma or later, Apple silicon",
+  sizeLabel: "575 MB",
+  sha256: "573a632a2fb26c0ac8f975c2ffe5765537beb373eaebb1d6857bdc082afd7ca2",
+  url: "https://aura-maui.s3.us-east-1.amazonaws.com/releases/mac-unsigned-testing/2026.1210.1/AURA-2026.1210.1-mac-UNSIGNED-testing.zip",
+  accountTypes: ["testing", "admin"],
+};
+
 export const TUTORIALS = [
   ["fmgU1e72vbs", "Interface overview", "Main features and tools"],
   ["xZdkpPzD-DU", "Navigation", "WASD, Q/E, space bar and mouse"],
