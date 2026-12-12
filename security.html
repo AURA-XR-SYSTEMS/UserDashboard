@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · AURA</title>
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f0f" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="default.css">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("aura-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body data-page="security">
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+<aside data-shell></aside>
+<main id="main" class="main">
+<div class="page">
+<div data-pastdue></div>
+<header class="page-head"><h1 data-page-title>Security</h1><p data-page-sub>Password, sessions and account deletion.</p></header>
+
+<section class="card">
+  <form id="password-form" novalidate>
+    <div class="card-pad"><h2 style="margin-bottom:14px">Password</h2>
+      <div class="form form-narrow">
+        <div class="field"><label for="pw-current">Current password</label><input class="input" id="pw-current" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" type="password" autocomplete="new-password" required></div>
+        <div class="field"><label for="pw-confirm">Confirm new password</label><input class="input" id="pw-confirm" type="password" autocomplete="new-password" required></div>
+      </div>
+    </div>
+    <div class="card-foot"><button class="btn" type="submit">Update password</button></div>
+  </form>
+</section>
+<section class="card" id="sessions-card">
+  <div class="card-row"><div class="grow"><h2>Sessions</h2><p class="sub" id="sessions-sub">Where you're signed in.</p></div><button class="btn" type="button" id="revoke-others">Sign out other sessions</button></div>
+  <div id="sessions"></div>
+</section>
+<section class="danger-zone">
+  <div class="grow"><h2 style="font-size:15px">Delete account</h2><p class="muted" style="margin-top:2px">Ends your membership and permanently deletes your account and workspaces.</p></div>
+  <button class="btn danger-text" type="button" id="delete-account">Delete account…</button>
+</section>
+
+</div>
+</main>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,181 +1,137 @@
-import {
-  ASKAURA_URL,
-  fmtDate,
-  hasPlanAccess,
-  isBillingExempt,
-  loadAccountCached,
-  loadMe,
-  startCheckout,
-} from "../lib/api.js";
-import { materialize } from "../lib/lidar-type.js";
-import { drawTimeline } from "../lib/timeline.js";
+// Overview: membership, products, recent workspaces, tutorials.
+import { ASKAURA_URL, apiOptional, daysSince, esc, fmtDate, hasPlanAccess, loadAccountCached, startCheckout } from "../lib/api.js";
+import { TUTORIALS } from "../lib/brand.js";
+import { badgeHTML, membershipState } from "../lib/membership.js";
+import { renderPastDueBanner } from "../lib/shell.js";
+import { busy, toast } from "../lib/ui.js";
+import { tutorialTileHTML, markWatchedOnClick } from "./tutorials.js";
 
-function statusLineHTML(status, subscription, exempt) {
-  // Exempt accounts have no subscription by design, so the "no membership yet"
-  // copy below would be both wrong and un-actionable (checkout is refused).
-  if (exempt) {
-    return `<span class="status-dot ok"></span>Full access via your account type — no membership required.`;
-  }
-  if (!subscription || status === "onboarding") {
-    return `<span class="status-dot warn"></span>No membership yet. <strong>Your first month is free</strong>: you won't be charged for 30 days.`;
-  }
-  if (status === "trialing") {
-    return `<span class="status-dot ok"></span>Membership trial active — converts to paid on <strong>${fmtDate(subscription.trialEnd)}</strong>.`;
-  }
-  if (status === "active") {
-    return `<span class="status-dot ok"></span>Membership active — renews <strong>${fmtDate(subscription.currentPeriodEnd)}</strong>.`;
-  }
-  return `<span class="status-dot bad"></span>Membership needs attention (status: ${status}) — check <a href="billing.html">billing</a>.`;
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-/** The AURA ENGINE card: download is always step one; the state chip and the
- *  secondary action reflect membership. */
-function engineCard(account) {
-  const { billing, subscription } = account;
-  const status = billing.status;
-  const exempt = isBillingExempt(account);
-  const stateEl = document.getElementById("engine-state");
-  const copyEl = document.getElementById("engine-copy");
-  const actionsEl = document.getElementById("engine-actions");
-  if (!stateEl || !copyEl || !actionsEl) return;
+async function goCheckout(btn) {
+  const restore = busy(btn, "Opening checkout…");
+  try {
+    await startCheckout();
+  } catch (err) {
+    restore();
+    toast(err.message, { error: true });
+  }
+}
 
-  const lede = `The full real-time 3D environment — GIS, BIM, and AI over photoreal digital twins.`;
-  const download = `<a class="btn primary funnel" href="downloads.html">Download for Windows</a>`;
+function gettingStarted(account, state, watched) {
+  const mount = document.getElementById("getting-started");
+  if (state.kind !== "none") return;
+  const hasWs = (account.workspaces || []).length > 0;
+  const steps = [
+    { done: true, label: "Create your account" },
+    { done: false, label: account.billing?.trialAvailable ? "Start your free month" : "Start your membership", action: `<button class="btn primary sm" type="button" data-start>Start</button>` },
+    { done: hasWs, label: "Download AURA ENGINE", action: `<a href="downloads.html">Downloads</a>` },
+    { done: watched.length > 0, label: "Watch the interface tour", action: `<a href="tutorials.html">Learn</a>` },
+  ];
+  const done = steps.filter((s) => s.done).length;
+  mount.innerHTML = `
+    <section class="card card-pad steps">
+      <div class="section-head" style="margin-bottom:6px"><h2>Get started</h2><span class="small muted">${done} of ${steps.length} done</span></div>
+      ${steps.map((s) => `
+        <div class="list-row">
+          <span class="step-mark${s.done ? " done" : ""}" aria-hidden="true">${s.done ? "✓" : ""}</span>
+          <span class="grow${s.done ? " step-done" : ""}">${s.label}</span>
+          ${s.done ? "" : s.action || ""}
+        </div>`).join("")}
+    </section>`;
+  mount.querySelector("[data-start]")?.addEventListener("click", (e) => goCheckout(e.currentTarget));
+}
 
-  if (exempt) {
-    stateEl.textContent = "Included";
-    stateEl.classList.add("ok");
-    copyEl.innerHTML = `${lede} Unlocked for your <strong>${account.userType}</strong> account — no billing applies.`;
-    actionsEl.innerHTML = `${download}<a class="btn ghost" href="account.html">Account</a>`;
-  } else if (hasPlanAccess(account)) {
-    stateEl.textContent = status === "trialing" ? "Trial active" : "Active";
-    stateEl.classList.add("ok");
-    copyEl.innerHTML = `${lede} You're on <strong>${subscription?.name || "Aura Membership"}</strong> — downloads and client access are unlocked.`;
-    actionsEl.innerHTML = `${download}<a class="btn ghost" href="billing.html">Manage billing</a>`;
-  } else if (subscription && status !== "onboarding") {
-    stateEl.textContent = "Attention";
-    stateEl.classList.add("attn");
-    copyEl.innerHTML = `Your membership status is <strong>${status}</strong>. Update payment or review billing to restore access.`;
-    actionsEl.innerHTML = `<a class="btn primary" href="billing.html">Review billing</a><a class="btn ghost" href="downloads.html">Downloads</a>`;
+function membershipCard(account, state) {
+  const el = document.getElementById("membership-card");
+  const cta = state.kind === "none"
+    ? `<button class="btn primary" type="button" data-start>${account.billing?.trialAvailable ? "Start free month" : "Start membership"}</button>`
+    : state.kind === "exempt" ? "" : `<a class="btn" href="billing.html">Billing</a>`;
+  el.innerHTML = `
+    <div class="card-row">
+      <div class="grow"><div style="display:flex;align-items:center;gap:8px"><h2>AURA Membership</h2>${badgeHTML(state.badge)}</div><div class="sub">${esc(state.line)}</div></div>
+      ${cta}
+    </div>`;
+  el.querySelector("[data-start]")?.addEventListener("click", (e) => goCheckout(e.currentTarget));
+}
+
+function stats(account, watched) {
+  const ws = account.workspaces || [];
+  const last = ws.map((w) => w.updatedAt || w.createdAt).filter(Boolean).sort().pop();
+  const days = daysSince(account.createdAt);
+  const pct = Math.round((watched.length / TUTORIALS.length) * 100);
+  document.getElementById("stats").innerHTML = `
+    <section class="grid-stats">
+      <div class="stat"><div class="k">Your time on AURA</div><div class="v">${days} ${days === 1 ? "day" : "days"}</div><div class="small muted">Since ${fmtDate(account.createdAt)}</div></div>
+      <div class="stat"><div class="k">Workspaces</div><div class="v">${ws.length}</div><div class="small muted">${last ? `Last edited ${fmtDate(last)}` : "None yet"}</div></div>
+      ${watched.ready ? `<div class="stat"><div class="k">Tutorials watched</div><div class="v">${watched.length} <small>of ${TUTORIALS.length}</small></div><div class="bar"><div style="width:${pct}%"></div></div></div>` : ""}
+    </section>`;
+}
+
+function askAura(account, state) {
+  const el = document.getElementById("askaura-action");
+  if (hasPlanAccess(account)) {
+    el.innerHTML = `<a class="btn primary" href="${ASKAURA_URL}" target="_blank" rel="noopener">Open Ask AURA ↗</a>`;
+  } else if (state.kind === "pastdue") {
+    el.innerHTML = `<span class="muted">Paused until your payment is updated.</span>`;
   } else {
-    stateEl.textContent = "Membership required";
-    stateEl.classList.add("attn");
-    copyEl.innerHTML = billing.trialAvailable
-      ? `${lede} Start your free month above to unlock the client. You won't be charged for 30 days.`
-      : `${lede} Start a membership above to unlock the client.`;
-    actionsEl.innerHTML = `<a class="btn ghost" href="downloads.html">Downloads</a><a class="btn ghost" href="plans.html">See the plan</a>`;
+    el.innerHTML = `<span class="muted">Included with membership.</span>`;
   }
 }
 
-/** The Ask AURA card CTA — same two destinations as the sitewide banner:
- *  members go straight into the app, everyone else to checkout (Ask AURA
- *  gates on the same status and would bounce them anyway). */
-function askAuraCard(account) {
-  const btn = document.getElementById("askaura-open");
-  if (!btn) return;
-  const isMember = hasPlanAccess(account);
-  const startLabel = account.billing?.trialAvailable ? "Start your free month" : "Start membership";
-  if (!isMember) {
-    btn.textContent = startLabel;
-    btn.classList.add("funnel");
-  }
-
-  btn.addEventListener("click", async () => {
-    if (isMember) {
-      window.open(ASKAURA_URL, "_blank", "noopener");
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Opening checkout…";
-    try {
-      await startCheckout();
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = startLabel;
-      alert(err.message);
-    }
-  });
+function workspaces(account) {
+  const ws = [...(account.workspaces || [])]
+    .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
+    .slice(0, 6);
+  if (!ws.length) return;
+  document.getElementById("workspaces").innerHTML = `
+    <section>
+      <div class="section-head"><h2>Recent workspaces</h2><span class="small muted">Open them in AURA ENGINE</span></div>
+      <div class="grid-cards">
+        ${ws.map((w) => `
+          <div class="tile">
+            <div class="ws-thumb">${w.thumbnailUrl ? `<img src="${esc(w.thumbnailUrl)}" alt="" loading="lazy">` : placeholderMap(w.name)}</div>
+            <div class="tile-body"><div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name || "Untitled workspace")}</div><div class="small muted">Edited ${fmtDate(w.updatedAt || w.createdAt)}</div></div>
+          </div>`).join("")}
+      </div>
+    </section>`;
 }
 
-/** A lapsed member has no trial left (checkout charges at once), so they get a
- *  plain membership prompt instead of the free-month offer. */
-function trialPromptHTML(trialAvailable) {
-  if (!trialAvailable) {
-    return `
-    <div class="trial-prompt">
-      <div class="trial-prompt-copy">
-        <div class="trial-prompt-title">Start your membership</div>
-        <div class="trial-prompt-sub">
-          Unlock Ask AURA in the browser and the AURA ENGINE desktop client.
-          Renews monthly; cancel anytime from Billing.
-        </div>
-      </div>
-      <div class="card-actions">
-        <button class="btn primary funnel" type="button" id="dash-start-trial">Start membership</button>
-        <a class="btn ghost" href="plans.html">See what's included</a>
-      </div>
-    </div>`;
-  }
-  return `
-    <div class="trial-prompt">
-      <div class="trial-prompt-copy">
-        <div class="trial-prompt-title">Your first month is free</div>
-        <div class="trial-prompt-sub">
-          Unlock Ask AURA in the browser and the AURA ENGINE desktop client.
-          You won't be charged for 30 days, and you can cancel anytime before then.
-          Stripe asks for a card to start the month; nothing is charged until it ends.
-        </div>
-      </div>
-      <div class="card-actions">
-        <button class="btn primary funnel" type="button" id="dash-start-trial">Start your free month</button>
-        <a class="btn ghost" href="plans.html">See what's included</a>
-      </div>
-    </div>`;
+/** A quiet drawn map for workspaces without a saved thumbnail, varied by name. */
+function placeholderMap(name = "") {
+  let h = 0;
+  for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const dx = -(h % 60), dy = (h >> 6) % 30 - 15, px = 60 + (h % 120), py = 40 + ((h >> 3) % 50);
+  return `<svg viewBox="0 0 240 120" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(${dx} ${dy})"><g fill="none" stroke="var(--t2)" stroke-opacity=".25"><path d="M-40 30 C20 10 70 40 130 22 S230 0 300 16"/><path d="M-40 60 C30 40 80 70 140 52 S240 30 300 44"/><path d="M-40 150 C30 128 90 150 150 132 S250 110 300 122"/></g><path d="M-40 96 C20 84 60 110 120 94 S220 70 300 82" fill="none" stroke="var(--ac)" stroke-opacity=".5" stroke-width="7"/><g fill="var(--tx)" fill-opacity=".12"><rect x="40" y="56" width="22" height="18" rx="2"/><rect x="68" y="50" width="16" height="26" rx="2"/><rect x="150" y="110" width="26" height="16" rx="2"/><rect x="182" y="104" width="18" height="22" rx="2"/></g></g><circle cx="${px}" cy="${py}" r="5" fill="var(--ac)"/></svg>`;
 }
 
 export async function initDashboard() {
-  const user = await loadMe();
-  const nameEl = document.querySelector("[data-username]");
-  if (nameEl && user) nameEl.textContent = user.firstName || user.email;
-  // The headline's words are final now: draw it out of lidar.
-  materialize(document.querySelector("[data-lidar]"));
-
   const account = await loadAccountCached();
   if (!account) return;
-  drawTimeline(document.querySelector("[data-timeline]"), document.querySelector("[data-timeline-note]"), account);
-  const { billing, subscription } = account;
+  const first = account.firstName;
+  document.querySelector("[data-page-title]").textContent = first ? `${greeting()}, ${first}` : "Overview";
+  const state = membershipState(account);
+  renderPastDueBanner(account, document.querySelector("[data-pastdue]"));
 
-  const statusEl = document.getElementById("status-chips");
-  if (statusEl) {
-    statusEl.innerHTML = statusLineHTML(
-      billing.status,
-      subscription,
-      isBillingExempt(account)
-    );
-  }
-
-  engineCard(account);
-  askAuraCard(account);
-
-  if (!hasPlanAccess(account)) {
-    const mount = document.getElementById("membership-banner");
-    if (mount) {
-      const trialAvailable = Boolean(billing.trialAvailable);
-      mount.innerHTML = trialPromptHTML(trialAvailable);
-      document
-        .getElementById("dash-start-trial")
-        ?.addEventListener("click", async (e) => {
-          const btn = e.currentTarget;
-          btn.disabled = true;
-          btn.textContent = "Opening checkout…";
-          try {
-            await startCheckout();
-          } catch (err) {
-            btn.disabled = false;
-            btn.textContent = trialAvailable ? "Start your free month" : "Start membership";
-            alert(err.message);
-          }
-        });
+  let watched = [];
+  watched.ready = false;
+  try {
+    const progress = await apiOptional("/api/users/me/progress");
+    if (progress) {
+      watched = progress.tutorialsWatched || [];
+      watched.ready = true;
     }
-  }
+  } catch {}
+
+  gettingStarted(account, state, watched);
+  membershipCard(account, state);
+  if (state.kind !== "none") stats(account, watched);
+  askAura(account, state);
+  workspaces(account);
+  const strip = document.getElementById("learn-strip");
+  strip.innerHTML = TUTORIALS.slice(0, 3).map((t) => tutorialTileHTML(t, watched.includes(t.id))).join("");
+  markWatchedOnClick(strip);
 }

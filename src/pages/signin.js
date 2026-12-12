@@ -1,5 +1,6 @@
-// src/pages/signin.js
+// Sign in and create account: one centred card, two panels.
 import { api } from "../lib/api.js";
+import { busy } from "../lib/ui.js";
 
 /** Where to go after signing in: a page of this site by file name, never a URL. */
 function nextPage() {
@@ -15,129 +16,84 @@ function cookieRefusedMessage(mode) {
   return `${lead} browser blocked the cookie that keeps you signed in. Please use Chrome or Edge, or allow third-party cookies in your browser's settings, ${end}.`;
 }
 
-export async function handleAuth(e) {
-  e.preventDefault();
-  const form = e.currentTarget;
-  const mode = form.dataset.mode || "login";
-  const body = Object.fromEntries(new FormData(form).entries());
-
-  const errorEl = form.querySelector("[data-auth-error]");
-  const submitBtn = form.querySelector('button[type="submit"]');
-  const originalBtnText = submitBtn?.textContent;
-
-  // reset error state
-  if (errorEl) {
-    errorEl.hidden = true;
-    errorEl.textContent = "";
-  }
-
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = mode === "register" ? "Creating…" : "Signing in…";
-  }
-
-  try {
-    const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
-    await api(path, { method: "POST", body });
-    const { user } = await api("/api/me");
-    if (!user) throw new Error(cookieRefusedMessage(mode));
-    // A brand-new account goes to the trial offer, not the setup checklist —
-    // intent is never higher than the second after signing up.
-    location.assign(
-      mode === "register" ? "/welcome.html" : `/${nextPage() || "dashboard.html"}`
-    );
-  } catch (err) {
-    const msg = normalizeAuthError(err);
-    if (errorEl) {
-      errorEl.textContent = msg;
-      errorEl.hidden = false;
-    }
-    // small UX: shake and highlight password
-    form.classList.add("shake");
-    setTimeout(() => form.classList.remove("shake"), 300);
-    const pwd = form.querySelector('input[name="password"]');
-    if (pwd) {
-      pwd.value = "";
-      pwd.classList.add("invalid");
-      pwd.focus();
-    }
-  } finally {
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = originalBtnText;
-    }
-  }
-}
-
 function normalizeAuthError(err) {
   const text = (err?.message || "").toLowerCase();
-  if (
-    text.includes("401") ||
-    text.includes("invalid credentials") ||
-    text.includes("incorrect")
-  ) {
-    return "Incorrect email or password.";
+  if (err?.status === 401 || text.includes("invalid credentials") || text.includes("incorrect")) {
+    return "That email and password don't match. Try again, or reset your password.";
   }
-  if (text.includes("429"))
-    return "Too many attempts. Please wait and try again.";
-  if (text.includes("network"))
-    return "Network error. Check your connection and try again.";
+  if (err?.status === 429 || text.includes("429")) return "Too many attempts. Please wait a minute and try again.";
+  if (text.includes("network") || text.includes("failed to fetch")) return "We couldn't reach AURA. Check your connection and try again.";
   return err?.message || "Sign-in failed. Please try again.";
 }
 
-export function initAuthFormUX() {
-  if (nextPage()) {
-    const notice = document.querySelector("#tab-login [data-auth-error]");
-    if (notice) {
-      notice.textContent = "Your session has ended. Please sign in again.";
-      notice.hidden = false;
-    }
-  }
-  document.querySelectorAll("[data-auth-form]").forEach((form) => {
-    form.addEventListener(
-      "input",
-      () => {
-        const err = form.querySelector("[data-auth-error]");
-        if (err && !err.hidden) {
-          err.hidden = true;
-          err.textContent = "";
-        }
-        form
-          .querySelectorAll(".invalid")
-          .forEach((el) => el.classList.remove("invalid"));
-      },
-      { once: false }
-    );
-  });
+function showPanel(which) {
+  document.querySelectorAll("[data-auth-panel]").forEach((p) => (p.hidden = p.dataset.authPanel !== which));
+  document.title = `${which === "register" ? "Create account" : "Sign in"} · AURA`;
+  const first = document.querySelector(`[data-auth-panel="${which}"] input`);
+  first?.focus();
 }
 
-export function initTabs() {
-  const btns = Array.from(document.querySelectorAll(".tab-btn"));
-  const panels = Array.from(document.querySelectorAll(".tab-panel"));
-  btns.forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const target = document.querySelector(btn.dataset.tabTarget);
-      btns.forEach((b) => b.classList.remove("active"));
-      panels.forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      if (target) target.classList.add("active");
+async function handleAuth(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const mode = form.dataset.mode || "login";
+  const errorEl = form.querySelector("[data-auth-error]");
+  errorEl.hidden = true;
+
+  const email = form.querySelector('input[name="email"]');
+  const password = form.querySelector('input[name="password"]');
+  if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+    errorEl.textContent = "Enter an email like you@company.com.";
+    errorEl.hidden = false;
+    email.setAttribute("aria-invalid", "true");
+    return email.focus();
+  }
+  if (!password.value) {
+    errorEl.textContent = "Enter your password.";
+    errorEl.hidden = false;
+    return password.focus();
+  }
+
+  const body = Object.fromEntries(new FormData(form).entries());
+  const restore = busy(form.querySelector('button[type="submit"]'), mode === "register" ? "Creating account…" : "Signing in…");
+  try {
+    await api(mode === "register" ? "/api/auth/register" : "/api/auth/login", { method: "POST", body });
+    const { user } = await api("/api/me");
+    if (!user) throw new Error(cookieRefusedMessage(mode));
+    // A brand-new account goes to the membership offer while intent is highest.
+    location.assign(mode === "register" ? "/welcome.html" : `/${nextPage() || "dashboard.html"}`);
+  } catch (err) {
+    restore();
+    errorEl.textContent = normalizeAuthError(err);
+    errorEl.hidden = false;
+    password.value = "";
+    password.setAttribute("aria-invalid", "true");
+    password.focus();
+  }
+}
+
+export function initSignin() {
+  document.querySelectorAll("[data-auth-form]").forEach((f) => {
+    f.addEventListener("submit", handleAuth);
+    f.addEventListener("input", (e) => {
+      e.target.removeAttribute("aria-invalid");
+      const err = f.querySelector("[data-auth-error]");
+      if (err && !err.dataset.sticky) err.hidden = true;
+    });
+  });
+  document.querySelectorAll("[data-auth-switch]").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const which = a.dataset.authSwitch;
+      history.replaceState(null, "", which === "register" ? "#register" : location.pathname + location.search);
+      showPanel(which);
     })
   );
   // auraengine.com's Download button sends new users here as /#register
-  if (location.hash === "#register") {
-    btns.find((b) => b.dataset.tabTarget === "#tab-register")?.click();
-    document
-      .querySelector('#tab-register input[name="first_name"]')
-      ?.focus();
+  showPanel(location.hash === "#register" ? "register" : "login");
+  if (nextPage()) {
+    const notice = document.querySelector('[data-auth-panel="login"] [data-auth-error]');
+    notice.textContent = "Your session ended. Please sign in again.";
+    notice.hidden = false;
   }
-}
-
-export async function handleLogout() {
-  try {
-    await api("/api/auth/logout", { method: "POST" });
-  } catch {
-    // Even if the server call fails (expired session, missing gateway
-    // route, network error), always finish logging out locally.
-  }
-  location.href = "index.html";
 }

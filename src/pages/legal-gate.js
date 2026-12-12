@@ -111,28 +111,23 @@ let modalEl = null;
 
 function buildModal() {
   const el = document.createElement("div");
-  el.className = "legal-overlay";
+  el.className = "overlay legal-overlay";
+  el.hidden = true;
   el.innerHTML = `
-    <div class="legal-modal" role="dialog" aria-modal="true" aria-label="Terms of Service and Privacy Policy">
-      <div class="legal-head">
-        <div class="legal-title">Before you download</div>
-        <div class="legal-sub">Please review and accept the Terms of Service and Privacy Policy.</div>
-        <button class="legal-close" aria-label="Close" data-legal-close>&times;</button>
+    <div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+      <div class="dialog-head" style="display:flex;justify-content:space-between;gap:12px">
+        <div><h2 id="legal-title" data-legal-title>Before you download</h2><p data-legal-sub>Please read and accept the Terms of Service and Privacy Policy.</p></div>
+        <button class="btn ghost icon" type="button" aria-label="Close" data-legal-close>✕</button>
       </div>
-      <div class="tab-header legal-tabs">
-        <button class="tab-btn active" data-legal-tab="terms">Terms of Service</button>
-        <button class="tab-btn" data-legal-tab="privacy">Privacy Policy</button>
+      <div class="tabs legal-tabs" role="tablist">
+        <button type="button" role="tab" data-legal-tab="terms">Terms of Service</button>
+        <button type="button" role="tab" data-legal-tab="privacy">Privacy Policy</button>
       </div>
       <div class="legal-doc" data-legal-doc tabindex="0"></div>
-      <div class="legal-foot">
-        <label class="legal-agree">
-          <input type="checkbox" data-legal-check />
-          <span>I have read and agree to the <strong>Terms of Service</strong> and <strong>Privacy Policy</strong>.</span>
-        </label>
-        <div class="card-actions" style="margin:0;">
-          <button class="btn ghost" data-legal-close>Cancel</button>
-          <button class="btn primary" data-legal-accept disabled>Agree &amp; download</button>
-        </div>
+      <div class="legal-agree" data-legal-agree-row><label class="check"><input type="checkbox" data-legal-check> I have read and agree to the Terms of Service and Privacy Policy.</label></div>
+      <div class="dialog-foot">
+        <button class="btn" type="button" data-legal-close>Cancel</button>
+        <button class="btn primary" type="button" data-legal-accept disabled>Agree and download</button>
       </div>
     </div>`;
   document.body.appendChild(el);
@@ -149,22 +144,27 @@ function showTab(which) {
   doc.innerHTML = DOCS[which];
   doc.scrollTop = 0;
   modalEl.querySelectorAll("[data-legal-tab]").forEach((b) =>
-    b.classList.toggle("active", b.dataset.legalTab === which)
+    b.setAttribute("aria-selected", String(b.dataset.legalTab === which))
   );
 }
 
-function openModal(onAccept) {
+function openModal(onAccept, readOnly = false) {
   modalEl ||= buildModal();
+  modalEl.querySelector("[data-legal-title]").textContent = readOnly ? "Terms and privacy" : "Before you download";
+  modalEl.querySelector("[data-legal-sub]").hidden = readOnly;
+  modalEl.querySelector("[data-legal-agree-row]").hidden = readOnly;
+  modalEl.querySelector("[data-legal-accept]").hidden = readOnly;
+  modalEl.querySelector(".dialog-foot [data-legal-close]").textContent = readOnly ? "Close" : "Cancel";
   const check = modalEl.querySelector("[data-legal-check]");
   const accept = modalEl.querySelector("[data-legal-accept]");
   check.checked = false;
   accept.disabled = true;
   showTab("terms");
-  modalEl.classList.add("open");
+  modalEl.hidden = false;
   document.body.style.overflow = "hidden";
 
   const close = () => {
-    modalEl.classList.remove("open");
+    modalEl.hidden = true;
     document.body.style.overflow = "";
   };
 
@@ -180,7 +180,7 @@ function openModal(onAccept) {
     close();
     onAccept();
   };
-  document.onkeydown = (e) => { if (e.key === "Escape" && modalEl.classList.contains("open")) close(); };
+  document.onkeydown = (e) => { if (e.key === "Escape" && !modalEl.hidden) close(); };
 }
 
 /* ---------- wiring ---------- */
@@ -206,7 +206,7 @@ export function initLegalGate() {
   document.querySelectorAll("[data-legal-view]").forEach((link) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
-      openModal(() => {});
+      openModal(() => {}, true);
       showTab(link.dataset.legalView || "terms");
     });
   });
