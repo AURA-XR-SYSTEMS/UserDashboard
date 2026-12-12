@@ -249,9 +249,14 @@ export async function initTeam() {
     let team;
     try {
       ({ team } = await api("/api/teams/me"));
-    } catch {
-      // Team routes aren't behind the gateway yet (its CORS-less 403 reaches the
-      // page as a network error), or the call failed: there's no team to show.
+    } catch (e) {
+      // No status: the team routes aren't behind the gateway yet (its CORS-less
+      // 403 reaches the page as a network error). With a status, it's a real error.
+      if (e.status) {
+        el.innerHTML = `<section class="card card-pad">Couldn't load your team: ${esc(e.message)}. Refresh to try again.</section>`;
+        return;
+      }
+      document.querySelector("[data-page-sub]").textContent = "Give your studio, firm or class seats on one bill.";
       el.innerHTML = OPEN_SOON;
       return;
     }

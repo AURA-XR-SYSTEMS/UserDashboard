@@ -67,14 +67,25 @@ export function renderShell() {
 async function revealMembers(host) {
   const link = host.querySelector('[data-nav="team.html"]');
   if (!link || !link.hidden) return;
-  try {
-    const { team } = await api("/api/teams/me");
-    if (team) return void (link.hidden = false);
-    await api("/api/teams/pricing");
-    link.hidden = false;
-  } catch {
-    // Not reachable or nothing on sale: keep it hidden.
+  // One answer per browser session, so each page load doesn't repeat the calls.
+  const KEY = "aura-members-visible";
+  let show = null;
+  try { show = sessionStorage.getItem(KEY); } catch {}
+  if (show === null) {
+    show = "0";
+    try {
+      const { team } = await api("/api/teams/me");
+      if (team) show = "1";
+      else {
+        await api("/api/teams/pricing");
+        show = "1";
+      }
+    } catch {
+      // Not reachable or nothing on sale: keep it hidden.
+    }
+    try { sessionStorage.setItem(KEY, show); } catch {}
   }
+  link.hidden = show !== "1";
 }
 
 /** Payment-failed banner, on every signed-in page until it's fixed. */

@@ -98,14 +98,20 @@ export async function initSecurity() {
       toast(PU_API ? "Password updated. Other sessions were signed out." : "Password updated.");
       if (PU_API) loadSessions();
     } catch (err) {
-      fieldError(err.status === 400 ? cur : nw, err.message);
+      // resetToken answers a wrong current password with 401; reset answers a
+      // rejected new password with 400. password/change uses 400 for the former.
+      const wrongCurrent = PU_API ? err.status === 400 : err.status === 401 || err.status === 403;
+      fieldError(wrongCurrent ? cur : nw, wrongCurrent && !PU_API ? "That isn't your current password." : err.message);
     } finally {
       restore();
     }
   });
 
   if (PU_API) loadSessions();
-  else document.getElementById("sessions-card").remove();
+  else {
+    document.getElementById("sessions-card").remove();
+    document.querySelector("[data-page-sub]").textContent = "Change your password.";
+  }
 
   const del = document.getElementById("delete-account");
   if (!PU_API) {
